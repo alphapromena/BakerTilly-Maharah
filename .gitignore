@@ -39,3 +39,16 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# ── Required ignores (explicit) ───────────────────────────────────────────
+node_modules/
+.next/
+.env.local
+.env*.local
+*.log
+.DS_Store
+dist/
+build/
+
+# ...but keep the committed env template (overrides .env* above)
+!.env.example
