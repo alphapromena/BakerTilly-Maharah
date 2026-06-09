@@ -21,10 +21,12 @@ export interface MapPoint {
 }
 
 export interface MapFocus {
-  lng: number;
-  lat: number;
-  zoom: number;
   nonce: number;
+  lng?: number;
+  lat?: number;
+  zoom?: number;
+  /** [[west, south], [east, north]] — fit the map to these bounds */
+  bounds?: [[number, number], [number, number]];
 }
 
 const TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
@@ -81,10 +83,14 @@ export default function TrackingMap({
     setZoom(m.getZoom());
   };
 
-  // fly to a focus target (facility filter / SOS / gathering)
+  // fly/fit to a focus target (region · city · SOS · gathering)
   useEffect(() => {
-    if (focus && mapRef.current) {
-      mapRef.current.flyTo({ center: [focus.lng, focus.lat], zoom: focus.zoom, duration: 1500 });
+    const m = mapRef.current;
+    if (!focus || !m) return;
+    if (focus.bounds) {
+      m.fitBounds(focus.bounds, { padding: 60, duration: 1400, maxZoom: 13 });
+    } else if (focus.lng != null && focus.lat != null) {
+      m.flyTo({ center: [focus.lng, focus.lat], zoom: focus.zoom ?? 12, duration: 1500 });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focus?.nonce]);

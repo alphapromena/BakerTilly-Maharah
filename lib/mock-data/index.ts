@@ -16,6 +16,7 @@ export * from "./names";
 export * from "./base";
 export * from "./conversations";
 export * from "./worker-positions";
+export * from "./analytics";
 
 // ── Portfolio-scale headline figures (the platform manages ~15k workers; the
 //    directory shows a representative sample). ────────────────────────────────

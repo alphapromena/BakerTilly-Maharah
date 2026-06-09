@@ -1,16 +1,14 @@
 "use client";
 
-import { CheckCircle2, FileText, Download } from "lucide-react";
+import { FileText, Download } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Ring, Progress } from "@/components/ui/progress";
-import { WelfareChart } from "@/components/charts/welfare-chart";
 import { useI18n } from "@/lib/i18n/provider";
 import {
   MOMRAH,
-  GOV_INTEGRATIONS,
   EXPIRING_IQAMAS,
   REPORTS,
   getFacility,
@@ -67,43 +65,6 @@ export default function CompliancePage() {
                 <Progress value={c.score} />
               </div>
             ))}
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Integrations + Welfare */}
-      <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-3">
-        <Card className="lg:col-span-1">
-          <CardHeader>
-            <CardTitle>{t("compliance.integrations")}</CardTitle>
-            <Badge tone="success" dot>
-              {t("common.live")}
-            </Badge>
-          </CardHeader>
-          <CardContent className="space-y-2.5 pt-1">
-            {GOV_INTEGRATIONS.map((g) => (
-              <div
-                key={g.key}
-                className="flex items-center justify-between gap-3 rounded-lg border border-border bg-secondary/40 px-3.5 py-3 transition-colors duration-200 hover:bg-secondary"
-              >
-                <div className="flex items-center gap-2.5">
-                  <CheckCircle2 className="size-5 text-success" />
-                  <span className="text-sm font-medium text-foreground">{g.name}</span>
-                </div>
-                <Badge tone="success" dot>
-                  {t("common.live")}
-                </Badge>
-              </div>
-            ))}
-          </CardContent>
-        </Card>
-
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <CardTitle>{t("compliance.welfareScore")}</CardTitle>
-          </CardHeader>
-          <CardContent className="pt-1">
-            <WelfareChart />
           </CardContent>
         </Card>
       </div>

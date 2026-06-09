@@ -254,7 +254,16 @@
     "turnoverRisk": "Predictive turnover risk — top 10",
     "riskScore": "Risk score",
     "target": "Target",
-    "kwh": "kWh / worker"
+    "kwh": "kWh / worker",
+    "requestsBySector": "Requests by Sector — This Month",
+    "requestsTotal": "Total {n} requests this month",
+    "vsLastMonth": "{v} vs last month",
+    "ofTotal": "of total",
+    "geoTitle": "Geographic Distribution of Clients & Requests",
+    "geoSubtitle": "Last 30 days",
+    "requests": "Requests",
+    "clients": "Clients",
+    "reqPerClient": "{v} requests per client"
   },
   "settings": {
     "title": "Settings",
@@ -316,6 +325,9 @@
     "title": "Live Tracking",
     "subtitle": "Real-time worker locations across the Kingdom",
     "liveData": "Live data",
+    "all": "All",
+    "region": "Region",
+    "city": "City",
     "totalTracked": "Total workers tracked",
     "activeNow": "Active right now",
     "sosToday": "SOS triggered today",

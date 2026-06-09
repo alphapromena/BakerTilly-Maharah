@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { Flame, Loader2 } from "lucide-react";
 import { useI18n } from "@/lib/i18n/provider";
 import { useApp } from "@/lib/state/app-store";
-import { getWorker, facilityCenter } from "@/lib/mock-data";
+import { getWorker, getFacility, facilityCenter, FACILITIES } from "@/lib/mock-data";
 import { cn } from "@/lib/utils";
 import type { WorkerPosition } from "@/lib/types";
 import { useWorkerPositions } from "./_lib/use-worker-positions";
@@ -29,7 +29,7 @@ const KSA_FOCUS = { lng: 45, lat: 24.2, zoom: 5.1 };
 
 export default function TrackingPage() {
   const { t, tf } = useI18n();
-  const { now, pushToast, trackingSignal } = useApp();
+  const { pushToast, trackingSignal } = useApp();
   const router = useRouter();
 
   const { positions, triggerSOS, simulateGathering, reset: resetPositions } = useWorkerPositions();
@@ -43,6 +43,10 @@ export default function TrackingPage() {
     focusNonce.current += 1;
     setFocus({ lng, lat, zoom, nonce: focusNonce.current });
   };
+  const fitBounds = (bounds: [[number, number], [number, number]]) => {
+    focusNonce.current += 1;
+    setFocus({ bounds, nonce: focusNonce.current });
+  };
 
   const update = (patch: Partial<TrackingFilters>) => setFilters((f) => ({ ...f, ...patch }));
   const reset = () => {
@@ -55,33 +59,45 @@ export default function TrackingPage() {
   // Task 3 fills this; empty for now.
   const taskByWorker = useMemo(() => new Map<string, string>(), []);
 
-  // Zoom to a single selected facility.
-  const facKey = filters.facilities.join(",");
-  useEffect(() => {
-    if (filters.facilities.length === 1) {
-      const c = facilityCenter(filters.facilities[0]);
-      flyTo(c.lng, c.lat, 15.5);
-    } else if (filters.facilities.length === 0) {
+  // Zoom to fit the facilities matching a region / city predicate.
+  const zoomToFacilities = (pred: (f: (typeof FACILITIES)[number]) => boolean) => {
+    const centers = FACILITIES.filter(pred).map((f) => facilityCenter(f.id));
+    if (!centers.length) {
       flyTo(KSA_FOCUS.lng, KSA_FOCUS.lat, KSA_FOCUS.zoom);
+      return;
     }
+    let minLng = Infinity, minLat = Infinity, maxLng = -Infinity, maxLat = -Infinity;
+    for (const c of centers) {
+      minLng = Math.min(minLng, c.lng); maxLng = Math.max(maxLng, c.lng);
+      minLat = Math.min(minLat, c.lat); maxLat = Math.max(maxLat, c.lat);
+    }
+    const pad = 0.04;
+    fitBounds([[minLng - pad, minLat - pad], [maxLng + pad, maxLat + pad]]);
+  };
+
+  // Region change → fit region bounds (or KSA when "All"). City resets with it.
+  useEffect(() => {
+    if (filters.region) zoomToFacilities((f) => f.region_en === filters.region);
+    else flyTo(KSA_FOCUS.lng, KSA_FOCUS.lat, KSA_FOCUS.zoom);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [facKey]);
+  }, [filters.region]);
+
+  // City change → fit that city's facilities.
+  useEffect(() => {
+    if (filters.city) zoomToFacilities((f) => f.city_en === filters.city);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filters.city]);
 
   // Filtered map points.
   const points = useMemo<MapPoint[]>(() => {
-    const nowMs = now.getTime();
     const out: MapPoint[] = [];
     for (const pos of positions) {
       const w = getWorker(pos.workerId);
       if (!w) continue;
-      if (filters.facilities.length && !filters.facilities.includes(w.facilityId)) continue;
-      if (filters.buildings.length && !filters.buildings.includes(w.building)) continue;
-      if (filters.sectors.length && !filters.sectors.includes(w.sectorKey)) continue;
-      if (filters.nationalities.length && !filters.nationalities.includes(w.nationalityKey)) continue;
+      const f = getFacility(w.facilityId);
+      if (filters.region && f?.region_en !== filters.region) continue;
+      if (filters.city && f?.city_en !== filters.city) continue;
       if (filters.statuses.length && !filters.statuses.includes(pos.status)) continue;
-      if (filters.withTasks && !taskByWorker.has(w.id)) continue;
-      const ageMin = (nowMs - new Date(pos.lastUpdated).getTime()) / 60000;
-      if (ageMin > filters.lastUpdateMin) continue;
       out.push({
         id: w.id,
         lng: pos.lng,
@@ -93,7 +109,7 @@ export default function TrackingPage() {
       });
     }
     return out;
-  }, [positions, filters, now, taskByWorker]);
+  }, [positions, filters, taskByWorker]);
 
   // Demo-panel signals.
   const lastSignal = useRef(0);

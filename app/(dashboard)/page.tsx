@@ -7,8 +7,6 @@ import {
   Gauge,
   UtensilsCrossed,
   BellRing,
-  Trophy,
-  ScanEye,
 } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
 import { KpiCard } from "@/components/kpi-card";
@@ -16,9 +14,6 @@ import { FacilityMap } from "@/components/facility-map";
 import { ActivityFeed } from "@/components/activity-feed";
 import { AlertPanel } from "@/components/alert-panel";
 import { OccupancyChart } from "@/components/charts/occupancy-chart";
-import { FacilityLeaderboard } from "@/components/dashboard/facility-leaderboard";
-import { CompliancePulse } from "@/components/dashboard/compliance-pulse";
-import { AiDetectionSummary } from "@/components/dashboard/ai-detection-summary";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
@@ -180,44 +175,15 @@ export default function DashboardPage() {
         </Card>
       </div>
 
-      {/* Compliance pulse strip */}
-      <div className="mt-5">
-        <SectionLabel>{locale === "ar" ? "نبض الامتثال اليوم" : "Today's compliance pulse"}</SectionLabel>
-        <CompliancePulse />
-      </div>
-
-      {/* Charts: occupancy trend + AI detections */}
-      <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-[15px]">{t("dashboard.occupancyTrend")}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <OccupancyChart />
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-[15px]">
-              <ScanEye className="size-4 text-brand-gold" />
-              {locale === "ar" ? "كشوفات الذكاء الاصطناعي اليوم" : "AI detections today"}
-            </CardTitle>
-            <span className="live-indicator" />
-          </CardHeader>
-          <CardContent>
-            <AiDetectionSummary />
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Facility leaderboard */}
-      <div className="mt-5">
-        <SectionLabel>
-          <Trophy className="size-4 text-brand-gold" />
-          {locale === "ar" ? "أفضل المرافق أداءً" : "Top performing facilities"}
-        </SectionLabel>
-        <FacilityLeaderboard />
-      </div>
+      {/* Occupancy trend chart */}
+      <Card className="mt-5">
+        <CardHeader>
+          <CardTitle className="text-[15px]">{t("dashboard.occupancyTrend")}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <OccupancyChart />
+        </CardContent>
+      </Card>
 
       {/* Activity feed */}
       <Card className="mt-5">
@@ -242,10 +208,3 @@ function Dot({ color, n, label }: { color: string; n: number; label: string }) {
   );
 }
 
-function SectionLabel({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="mb-3 flex items-center gap-2 text-[15px] font-medium text-foreground">
-      {children}
-    </div>
-  );
-}

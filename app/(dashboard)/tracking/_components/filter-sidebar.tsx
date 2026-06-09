@@ -1,35 +1,18 @@
 "use client";
 
-import { useState } from "react";
-import { ChevronDown, Search, RotateCcw } from "lucide-react";
-import { FACILITIES, SECTORS, NATIONALITIES, getFacility, TRACKING_STATS } from "@/lib/mock-data";
+import { useMemo } from "react";
+import { ChevronDown, RotateCcw } from "lucide-react";
+import { TRACKING_STATS } from "@/lib/mock-data";
 import { useI18n } from "@/lib/i18n/provider";
 import { cn, fmt } from "@/lib/utils";
 import type { TrackingStatus } from "@/lib/types";
 import { STATUS_COLOR } from "../_lib/tracking-meta";
-import { LAST_UPDATE_STEPS, type TrackingFilters } from "../_lib/filters";
+import { REGIONS, citiesForRegion, type TrackingFilters } from "../_lib/filters";
 
 const STATUSES: TrackingStatus[] = ["active", "idle", "offline", "sos"];
-const UPDATE_KEYS = ["withinMinute", "within5", "within15", "within1h"];
 
 function toggle<T>(arr: T[], v: T): T[] {
   return arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v];
-}
-
-function Section({ title, children, defaultOpen = true }: { title: string; children: React.ReactNode; defaultOpen?: boolean }) {
-  const [open, setOpen] = useState(defaultOpen);
-  return (
-    <div className="border-b border-border py-3">
-      <button
-        onClick={() => setOpen((o) => !o)}
-        className="flex w-full items-center justify-between text-[12px] font-semibold uppercase tracking-wide text-muted-foreground"
-      >
-        {title}
-        <ChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} />
-      </button>
-      {open && <div className="mt-2.5">{children}</div>}
-    </div>
-  );
 }
 
 export function FilterSidebar({
@@ -43,19 +26,8 @@ export function FilterSidebar({
   reset: () => void;
   shown: number;
 }) {
-  const { t, tf, locale } = useI18n();
-  const [facQuery, setFacQuery] = useState("");
-
-  const singleFacility = filters.facilities.length === 1 ? getFacility(filters.facilities[0]) : null;
-  const buildings = singleFacility
-    ? Array.from({ length: singleFacility.buildings }, (_, i) => String.fromCharCode(65 + i))
-    : [];
-
-  const facList = FACILITIES.filter((f) => {
-    const q = facQuery.trim().toLowerCase();
-    if (!q) return true;
-    return f.name_en.toLowerCase().includes(q) || f.name_ar.includes(q) || f.city_en.toLowerCase().includes(q);
-  });
+  const { t, locale } = useI18n();
+  const cities = useMemo(() => (filters.region ? citiesForRegion(filters.region) : []), [filters.region]);
 
   return (
     <div className="flex h-full w-[360px] shrink-0 flex-col border-s border-border bg-card">
@@ -76,121 +48,49 @@ export function FilterSidebar({
         </p>
       </div>
 
-      {/* Filters */}
-      <div className="min-h-0 flex-1 overflow-y-auto px-4">
-        {/* Facility */}
-        <Section title={t("tracking.facility")}>
-          <div className="relative mb-2">
-            <Search className="pointer-events-none absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
-            <input
-              value={facQuery}
-              onChange={(e) => setFacQuery(e.target.value)}
-              placeholder={t("tracking.searchFacility")}
-              className="h-8 w-full rounded-lg border border-input bg-secondary/40 ps-8 pe-2 text-xs outline-none focus:border-primary"
-            />
-          </div>
-          <div className="max-h-44 space-y-0.5 overflow-y-auto pe-1">
-            {facList.map((f) => (
-              <Check
-                key={f.id}
-                checked={filters.facilities.includes(f.id)}
-                onChange={() => update({ facilities: toggle(filters.facilities, f.id), buildings: [] })}
-                label={`${tf(f, "name")} · ${tf(f, "city")}`}
-              />
-            ))}
-          </div>
-        </Section>
+      {/* Filters: Region · City · Status */}
+      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4">
+        {/* Region */}
+        <Field label={t("tracking.region")}>
+          <Select
+            value={filters.region}
+            onChange={(v) => update({ region: v, city: "" })}
+            placeholder={t("tracking.all")}
+            options={REGIONS.map((r) => ({ value: r.key, label: locale === "ar" ? r.ar : r.en }))}
+          />
+        </Field>
 
-        {/* Building */}
-        <Section title={t("tracking.building")}>
-          {singleFacility ? (
-            <div className="grid grid-cols-3 gap-1.5">
-              {buildings.map((b) => (
-                <button
-                  key={b}
-                  onClick={() => update({ buildings: toggle(filters.buildings, b) })}
-                  className={cn(
-                    "rounded-lg border px-2 py-1.5 text-xs font-medium transition-colors",
-                    filters.buildings.includes(b)
-                      ? "border-primary bg-primary text-primary-foreground"
-                      : "border-border text-muted-foreground hover:bg-secondary",
-                  )}
-                >
-                  {locale === "ar" ? `مبنى ${b}` : `Bldg ${b}`}
-                </button>
-              ))}
-            </div>
-          ) : (
-            <p className="text-[11px] text-muted-foreground/70">{t("tracking.selectFacility")}</p>
-          )}
-        </Section>
-
-        {/* Sector */}
-        <Section title={t("tracking.sector")}>
-          <div className="flex flex-wrap gap-1.5">
-            {SECTORS.map((s) => (
-              <Chip
-                key={s.key}
-                active={filters.sectors.includes(s.key)}
-                onClick={() => update({ sectors: toggle(filters.sectors, s.key) })}
-                label={locale === "ar" ? s.ar : s.en}
-              />
-            ))}
-          </div>
-        </Section>
-
-        {/* Nationality */}
-        <Section title={t("tracking.nationality")} defaultOpen={false}>
-          <div className="space-y-0.5">
-            {NATIONALITIES.map((n) => (
-              <Check
-                key={n.key}
-                checked={filters.nationalities.includes(n.key)}
-                onChange={() => update({ nationalities: toggle(filters.nationalities, n.key) })}
-                label={locale === "ar" ? n.ar : n.en}
-              />
-            ))}
-          </div>
-        </Section>
+        {/* City — disabled until a region is chosen */}
+        <Field label={t("tracking.city")}>
+          <Select
+            value={filters.city}
+            onChange={(v) => update({ city: v })}
+            placeholder={t("tracking.all")}
+            disabled={!filters.region}
+            options={cities.map((c) => ({ value: c.en, label: locale === "ar" ? c.ar : c.en }))}
+          />
+        </Field>
 
         {/* Status */}
-        <Section title={t("tracking.status")}>
+        <Field label={t("tracking.status")}>
           <div className="space-y-0.5">
             {STATUSES.map((s) => (
-              <Check
+              <label
                 key={s}
-                checked={filters.statuses.includes(s)}
-                onChange={() => update({ statuses: toggle(filters.statuses, s) })}
-                label={t(`tracking.status${s[0].toUpperCase()}${s.slice(1)}`)}
-                dot={STATUS_COLOR[s]}
-              />
-            ))}
-            <div className="my-1 border-t border-border/60" />
-            <Check
-              checked={filters.withTasks}
-              onChange={() => update({ withTasks: !filters.withTasks })}
-              label={t("tracking.withTasks")}
-            />
-          </div>
-        </Section>
-
-        {/* Last update */}
-        <Section title={t("tracking.lastUpdate")}>
-          <input
-            type="range"
-            min={0}
-            max={3}
-            step={1}
-            value={LAST_UPDATE_STEPS.indexOf(filters.lastUpdateMin)}
-            onChange={(e) => update({ lastUpdateMin: LAST_UPDATE_STEPS[Number(e.target.value)] })}
-            className="w-full accent-[var(--color-primary)]"
-          />
-          <div className="mt-1 flex justify-between text-[10px] text-muted-foreground">
-            {UPDATE_KEYS.map((k) => (
-              <span key={k}>{t(`tracking.${k}`)}</span>
+                className="flex cursor-pointer items-center gap-2 rounded-md px-1 py-1.5 text-[13px] hover:bg-secondary/50"
+              >
+                <input
+                  type="checkbox"
+                  checked={filters.statuses.includes(s)}
+                  onChange={() => update({ statuses: toggle(filters.statuses, s) })}
+                  className="size-3.5 accent-[var(--color-primary)]"
+                />
+                <span className="size-2 rounded-full" style={{ background: STATUS_COLOR[s] }} />
+                <span className="text-foreground">{t(`tracking.status${s[0].toUpperCase()}${s.slice(1)}`)}</span>
+              </label>
             ))}
           </div>
-        </Section>
+        </Field>
       </div>
 
       {/* Reset */}
@@ -207,6 +107,50 @@ export function FilterSidebar({
   );
 }
 
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <div className="mb-1.5 text-[12px] font-semibold uppercase tracking-wide text-muted-foreground">{label}</div>
+      {children}
+    </div>
+  );
+}
+
+function Select({
+  value,
+  onChange,
+  options,
+  placeholder,
+  disabled,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  options: { value: string; label: string }[];
+  placeholder: string;
+  disabled?: boolean;
+}) {
+  return (
+    <div className="relative">
+      <select
+        value={value}
+        disabled={disabled}
+        onChange={(e) => onChange(e.target.value)}
+        className={cn(
+          "h-9 w-full appearance-none rounded-lg border border-input bg-secondary/40 ps-3 pe-8 text-sm text-foreground outline-none transition-colors focus:border-primary disabled:cursor-not-allowed disabled:opacity-50",
+        )}
+      >
+        <option value="">{placeholder}</option>
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+      <ChevronDown className="pointer-events-none absolute end-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+    </div>
+  );
+}
+
 function Stat({ label, value, dot, valueClass }: { label: string; value: string; dot?: string; valueClass?: string }) {
   return (
     <div className="rounded-lg border border-border bg-secondary/30 p-2.5">
@@ -216,29 +160,5 @@ function Stat({ label, value, dot, valueClass }: { label: string; value: string;
       </div>
       <div className="mt-0.5 text-[10px] leading-tight text-muted-foreground">{label}</div>
     </div>
-  );
-}
-
-function Check({ checked, onChange, label, dot }: { checked: boolean; onChange: () => void; label: string; dot?: string }) {
-  return (
-    <label className="flex cursor-pointer items-center gap-2 rounded-md px-1 py-1 text-[13px] hover:bg-secondary/50">
-      <input type="checkbox" checked={checked} onChange={onChange} className="size-3.5 accent-[var(--color-primary)]" />
-      {dot && <span className="size-2 rounded-full" style={{ background: dot }} />}
-      <span className="truncate text-foreground">{label}</span>
-    </label>
-  );
-}
-
-function Chip({ active, onClick, label }: { active: boolean; onClick: () => void; label: string }) {
-  return (
-    <button
-      onClick={onClick}
-      className={cn(
-        "rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
-        active ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground hover:bg-secondary",
-      )}
-    >
-      {label}
-    </button>
   );
 }
